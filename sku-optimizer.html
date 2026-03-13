@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKU Intelligence — Category Optimization Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f5f0e8;
+    --cream: #ede8da;
+    --amber: #c8842a;
+    --amber-light: #f0c060;
+    --green: #2a7a4a;
+    --red: #8b2a2a;
+    --muted: #7a7060;
+    --border: #d0c8b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .logo {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--amber-light); }
+
+  .header-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: #888;
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* LAYOUT */
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 40px;
+  }
+
+  .intro {
+    margin-bottom: 36px;
+  }
+
+  .intro h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 36px;
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+
+  .intro h1 em {
+    font-style: italic;
+    color: var(--amber);
+  }
+
+  .intro p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 560px;
+    line-height: 1.7;
+  }
+
+  /* DATA TABLE */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .table-wrap {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--cream);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: var(--cream); }
+
+  .num { font-family: 'DM Mono', monospace; font-size: 12px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-high { background: #d4edda; color: #155724; }
+  .badge-med  { background: #fff3cd; color: #856404; }
+  .badge-low  { background: #f8d7da; color: #721c24; }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .control-group label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  select, input[type="number"] {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 8px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    min-width: 140px;
+  }
+
+  .btn-analyze {
+    margin-top: 18px;
+    background: var(--amber);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-analyze:hover { background: #b07020; }
+  .btn-analyze:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* RESULTS */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .result-card {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    background: white;
+  }
+
+  .card-head {
+    padding: 12px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-head.keep  { background: #d4edda; color: #155724; }
+  .card-head.replace { background: #f8d7da; color: #721c24; }
+  .card-head.promote { background: #fff3cd; color: #856404; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .card-body { padding: 14px 16px; }
+
+  .sku-list { list-style: none; }
+
+  .sku-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--cream);
+    gap: 10px;
+  }
+
+  .sku-item:last-child { border-bottom: none; }
+
+  .sku-name { font-size: 12px; font-weight: 500; line-height: 1.4; flex: 1; }
+  .sku-reason { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .sku-id { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  /* AI NARRATIVE */
+  .ai-box {
+    border: 1px solid var(--amber);
+    border-radius: 4px;
+    background: #fffbf3;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .ai-box-head {
+    background: var(--amber);
+    color: white;
+    padding: 10px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ai-box-body {
+    padding: 20px 22px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #2a2010;
+    white-space: pre-wrap;
+  }
+
+  /* SPINNER */
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* METRICS ROW */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .metric-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+
+  .metric-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Editable cells */
+  td[contenteditable="true"] {
+    outline: none;
+    cursor: text;
+  }
+  td[contenteditable="true"]:focus {
+    background: #fffbf0;
+    outline: 1px solid var(--amber);
+  }
+
+  .edit-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SKU <span>Intelligence</span></div>
+  <div class="header-meta">
+    Category Optimization Engine<br>
+    Powered by Claude AI · Demo v1.0
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="intro">
+    <h1>AI-driven <em>category</em><br>optimization engine</h1>
+    <p>Paste your SKU data or edit the sample below, configure thresholds, and let AI recommend which products to keep, replace, or promote — with reasoning grounded in margin, velocity, and stock health.</p>
+  </div>
+
+  <!-- METRICS SUMMARY -->
+  <div class="section-label">Portfolio Overview</div>
+  <div class="metrics-row" id="metricsRow">
+    <div class="metric-card">
+      <div class="metric-label">Total SKUs</div>
+      <div class="metric-value" id="mTotal">20</div>
+      <div class="metric-sub">across 4 categories</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg. Margin</div>
+      <div class="metric-value" id="mMargin">38%</div>
+      <div class="metric-sub">portfolio blended</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">At-Risk SKUs</div>
+      <div class="metric-value" style="color:var(--red)" id="mRisk">6</div>
+      <div class="metric-sub">low margin + low velocity</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Stockout Risk</div>
+      <div class="metric-value" style="color:var(--amber)" id="mStock">4</div>
+      <div class="metric-sub">days cover &lt; 14</div>
+    </div>
+  </div>
+
+  <!-- DATA TABLE -->
+  <div class="section-label">SKU Data <span class="edit-hint">(click cells to edit)</span></div>
+  <div class="table-wrap">
+    <table id="skuTable">
+      <thead>
+        <tr>
+          <th>SKU ID</th>
+          <th>Product Name</th>
+          <th>Category</th>
+          <th>Monthly Sales (Units)</th>
+          <th>Margin %</th>
+          <th>Stock (Days Cover)</th>
+          <th>Supplier Score</th>
+          <th>Trend</th>
+        </tr>
+      </thead>
+      <tbody id="skuBody">
+        <!-- Populated by JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="section-label">Optimization Parameters</div>
+  <div class="controls">
+    <div class="control-group">
+      <label>Min. Margin Threshold</label>
+      <input type="number" id="marginThresh" value="20" min="0" max="100"> %
+    </div>
+    <div class="control-group">
+      <label>Min. Monthly Units</label>
+      <input type="number" id="velocityThresh" value="30" min="0">
+    </div>
+    <div class="control-group">
+      <label>Min. Days Cover</label>
+      <input type="number" id="stockThresh" value="14" min="0">
+    </div>
+    <div class="control-group">
+      <label>Focus Category</label>
+      <select id="categoryFilter">
+        <option value="All">All Categories</option>
+        <option value="Appliances">Appliances</option>
+        <option value="Audio">Audio</option>
+        <option value="Computing">Computing</option>
+        <option value="Mobile">Mobile</option>
+      </select>
+    </div>
+    <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
+      <span id="btnLabel">Run AI Analysis</span>
+    </button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultsSection" class="hidden">
+    <div class="section-label">AI Recommendations</div>
+    <div class="results-grid" id="resultsGrid"></div>
+
+    <div class="section-label">Strategic Narrative</div>
+    <div class="ai-box">
+      <div class="ai-box-head">
+        <span>◆</span> AI Analysis
+      </div>
+      <div class="ai-box-body" id="aiNarrative">Loading…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── SAMPLE DATA ─────────────────────────────────────────────────────────────
+const SAMPLE_SKUS = [
+  { id:"SKU-001", name:"Smart TV 55\" 4K", cat:"Appliances", sales:210, margin:34, stock:42, supplier:88, trend:"↑" },
+  { id:"SKU-002", name:"Air Fryer Pro XL", cat:"Appliances", sales:158, margin:41, stock:28, supplier:92, trend:"↑" },
+  { id:"SKU-003", name:"Stand Mixer Classic", cat:"Appliances", sales:22, margin:18, stock:80, supplier:74, trend:"↓" },
+  { id:"SKU-004", name:"Portable Blender Mini", cat:"Appliances", sales:67, margin:52, stock:11, supplier:81, trend:"→" },
+  { id:"SKU-005", name:"Robotic Vacuum V2", cat:"Appliances", sales:95, margin:38, stock:31, supplier:90, trend:"↑" },
+  { id:"SKU-006", name:"Wireless Earbuds Pro", cat:"Audio", sales:305, margin:58, stock:22, supplier:95, trend:"↑" },
+  { id:"SKU-007", name:"Bluetooth Speaker 360", cat:"Audio", sales:189, margin:45, stock:18, supplier:87, trend:"↑" },
+  { id:"SKU-008", name:"Wired Headphones OFC", cat:"Audio", sales:18, margin:14, stock:95, supplier:62, trend:"↓" },
+  { id:"SKU-009", name:"Soundbar 2.1 Home", cat:"Audio", sales:72, margin:29, stock:35, supplier:78, trend:"→" },
+  { id:"SKU-010", name:"Studio Monitor Pair", cat:"Audio", sales:11, margin:22, stock:120, supplier:70, trend:"↓" },
+  { id:"SKU-011", name:'Ultrabook 14" Core i7', cat:"Computing", sales:88, margin:22, stock:19, supplier:85, trend:"↑" },
+  { id:"SKU-012", name:"Gaming Laptop RTX", cat:"Computing", sales:44, margin:19, stock:14, supplier:82, trend:"↑" },
+  { id:"SKU-013", name:"Mechanical Keyboard TKL", cat:"Computing", sales:130, margin:61, stock:45, supplier:93, trend:"↑" },
+  { id:"SKU-014", name:"USB-C Hub 10-in-1", cat:"Computing", sales:220, margin:55, stock:9, supplier:88, trend:"↑" },
+  { id:"SKU-015", name:"Wireless Mouse Silent", cat:"Computing", sales:175, margin:48, stock:33, supplier:91, trend:"→" },
+  { id:"SKU-016", name:"Flagship Phone X1", cat:"Mobile", sales:140, margin:28, stock:26, supplier:94, trend:"↑" },
+  { id:"SKU-017", name:"Budget Phone A5", cat:"Mobile", sales:25, margin:10, stock:60, supplier:66, trend:"↓" },
+  { id:"SKU-018", name:"Tablet 10.5\" WiFi", cat:"Mobile", sales:62, margin:32, stock:17, supplier:79, trend:"→" },
+  { id:"SKU-019", name:"Smartwatch Fitness+", cat:"Mobile", sales:98, margin:44, stock:12, supplier:86, trend:"↑" },
+  { id:"SKU-020", name:"Phone Case Bundle", cat:"Mobile", sales:290, margin:72, stock:55, supplier:77, trend:"↑" },
+];
+
+// ── RENDER TABLE ─────────────────────────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('skuBody');
+  tbody.innerHTML = '';
+  SAMPLE_SKUS.forEach((s, i) => {
+    const marginClass = s.margin >= 40 ? 'badge-high' : s.margin >= 20 ? 'badge-med' : 'badge-low';
+    const stockClass  = s.stock < 14 ? 'badge-low' : s.stock < 28 ? 'badge-med' : 'badge-high';
+    tbody.innerHTML += `
+      <tr>
+        <td class="num">${s.id}</td>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.cat}</td>
+        <td class="num" contenteditable="true" onblur="updateField(${i},'sales',this.innerText)">${s.sales}</td>
+        <td contenteditable="true" onblur="updateField(${i},'margin',this.innerText)">
+          <span class="badge ${marginClass}">${s.margin}%</span>
+        </td>
+        <td contenteditable="true" onblur="updateField(${i},'stock',this.innerText)">
+          <span class="badge ${stockClass}">${s.stock}d</span>
+        </td>
+        <td class="num">${s.supplier}/100</td>
+        <td style="font-size:16px">${s.trend}</td>
+      </tr>`;
+  });
+  updateMetrics();
+}
+
+function updateField(i, field, val) {
+  const n = parseFloat(val);
+  if (!isNaN(n)) SAMPLE_SKUS[i][field] = n;
+  updateMetrics();
+}
+
+function updateMetrics() {
+  const marginThresh = parseFloat(document.getElementById('marginThresh').value) || 20;
+  const velocityThresh = parseFloat(document.getElementById('velocityThresh').value) || 30;
+  const stockThresh = parseFloat(document.getElementById('stockThresh').value) || 14;
+
+  document.getElementById('mTotal').textContent = SAMPLE_SKUS.length;
+  const avgMargin = Math.round(SAMPLE_SKUS.reduce((a,s)=>a+s.margin,0)/SAMPLE_SKUS.length);
+  document.getElementById('mMargin').textContent = avgMargin + '%';
+  const atRisk = SAMPLE_SKUS.filter(s => s.margin < marginThresh && s.sales < velocityThresh).length;
+  document.getElementById('mRisk').textContent = atRisk;
+  const stockout = SAMPLE_SKUS.filter(s => s.stock < stockThresh).length;
+  document.getElementById('mStock').textContent = stockout;
+}
+
+// ── ANALYSIS ─────────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const btn = document.getElementById('analyzeBtn');
+  const label = document.getElementById('btnLabel');
+  btn.disabled = true;
+  label.innerHTML = '<span class="spinner"></span> Analyzing…';
+
+  const marginThresh  = parseFloat(document.getElementById('marginThresh').value)  || 20;
+  const velocityThresh= parseFloat(document.getElementById('velocityThresh').value)|| 30;
+  const stockThresh   = parseFloat(document.getElementById('stockThresh').value)   || 14;
+  const catFilter     = document.getElementById('categoryFilter').value;
+
+  let skus = SAMPLE_SKUS;
+  if (catFilter !== 'All') skus = skus.filter(s => s.cat === catFilter);
+
+  const prompt = `You are a senior Category Management analyst at a large GCC electronics retailer.
+
+Here is the current SKU portfolio data (${skus.length} SKUs${catFilter !== 'All' ? ', '+catFilter+' category' : ''}):
+
+${skus.map(s => `- ${s.id} | ${s.name} | Category: ${s.cat} | Monthly Sales: ${s.sales} units | Margin: ${s.margin}% | Stock Days Cover: ${s.stock} | Supplier Score: ${s.supplier}/100 | Trend: ${s.trend === '↑' ? 'Growing' : s.trend === '↓' ? 'Declining' : 'Stable'}`).join('\n')}
+
+Optimization Thresholds set by the category manager:
+- Minimum Margin: ${marginThresh}%
+- Minimum Monthly Sales Velocity: ${velocityThresh} units
+- Minimum Stock Cover: ${stockThresh} days
+
+Your task:
+1. Classify EACH SKU into exactly one of three buckets: KEEP, REPLACE, or PROMOTE. Use SKU ID and name.
+2. For each, write a single short reason (max 12 words).
+3. After the classifications, write a 3-paragraph strategic narrative (each paragraph ~60 words) covering: (a) overall portfolio health, (b) biggest opportunity, (c) risk to watch.
+
+Respond ONLY in this exact JSON format:
+{
+  "keep": [{"id":"SKU-XXX","name":"...","reason":"..."}],
+  "replace": [{"id":"SKU-XXX","name":"...","reason":"..."}],
+  "promote": [{"id":"SKU-XXX","name":"...","reason":"..."}],
+  "narrative": "paragraph1\\n\\nparagraph2\\n\\nparagraph3"
+}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderResults(parsed);
+  } catch(e) {
+    document.getElementById('resultsSection').classList.remove('hidden');
+    document.getElementById('aiNarrative').textContent = "Error: " + e.message;
+  }
+
+  btn.disabled = false;
+  label.textContent = 'Re-run Analysis';
+}
+
+function renderResults(data) {
+  const section = document.getElementById('resultsSection');
+  section.classList.remove('hidden');
+
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+
+  const buckets = [
+    { key:'keep',    label:'KEEP',    cls:'keep',    desc:'High performers — protect & grow' },
+    { key:'promote', label:'PROMOTE', cls:'promote', desc:'Hidden potential — activate now' },
+    { key:'replace', label:'REPLACE', cls:'replace', desc:'Underperformers — phase out or swap' },
+  ];
+
+  buckets.forEach(b => {
+    const items = data[b.key] || [];
+    const listHtml = items.map(s => `
+      <li class="sku-item">
+        <div>
+          <div class="sku-name">${s.name}</div>
+          <div class="sku-reason">${s.reason}</div>
+        </div>
+        <div class="sku-id">${s.id}</div>
+      </li>`).join('');
+
+    grid.innerHTML += `
+      <div class="result-card">
+        <div class="card-head ${b.cls}">
+          <span class="dot"></span>
+          ${b.label} — ${items.length} SKUs
+        </div>
+        <div class="card-body">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px">${b.desc}</div>
+          <ul class="sku-list">${listHtml || '<li class="sku-item"><div class="sku-name" style="color:var(--muted)">None identified</div></li>'}</ul>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('aiNarrative').textContent = data.narrative || '';
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderTable();
+document.getElementById('marginThresh').addEventListener('input', updateMetrics);
+document.getElementById('velocityThresh').addEventListener('input', updateMetrics);
+document.getElementById('stockThresh').addEventListener('input', updateMetrics);
+</script>
+</body>
+</html>

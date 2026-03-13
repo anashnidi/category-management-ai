@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX — AI Category Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b0f;
+  --surface: #0e1319;
+  --surface2: #141c25;
+  --border: #1e2a38;
+  --border2: #243040;
+  --text: #c8d8e8;
+  --muted: #506070;
+  --accent: #00d4ff;
+  --accent2: #ff6b35;
+  --accent3: #39e08a;
+  --warn: #f5c842;
+  --danger: #ff4060;
+  --glow: rgba(0,212,255,0.12);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:13px;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* SCANLINE TEXTURE */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  pointer-events:none;
+  z-index:999;
+}
+
+/* TOP NAV */
+nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 28px;
+  height:52px;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,11,15,0.95);
+  position:sticky;
+  top:0;
+  z-index:100;
+  backdrop-filter:blur(10px);
+}
+
+.nav-logo{
+  font-family:'Syne',sans-serif;
+  font-size:18px;
+  font-weight:800;
+  letter-spacing:3px;
+  color:var(--accent);
+  text-shadow:0 0 20px var(--accent);
+}
+
+.nav-logo span{color:var(--text);opacity:0.4}
+
+.nav-tabs{display:flex;gap:0}
+
+.nav-tab{
+  padding:0 20px;
+  height:52px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  cursor:pointer;
+  font-family:'Syne',sans-serif;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:2px solid transparent;
+  transition:all 0.2s;
+  white-space:nowrap;
+}
+
+.nav-tab:hover{color:var(--text)}
+
+.nav-tab.active{
+  color:var(--accent);
+  border-bottom-color:var(--accent);
+  background:var(--glow);
+}
+
+.nav-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;
+  animation:pulse 2s infinite;
+}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.nav-right{
+  display:flex;align-items:center;gap:16px;
+  font-size:10px;color:var(--muted);
+}
+
+.status-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;
+  border:1px solid var(--border2);
+  border-radius:2px;
+  color:var(--accent3);
+}
+
+/* PAGES */
+.page{display:none;padding:28px;animation:fadeIn 0.3s ease}
+.page.active{display:block}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+/* PANELS */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:3px;
+  overflow:hidden;
+}
+
+.panel-head{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--surface2);
+}
+
+.panel-title{
+  font-family:'Syne',sans-serif;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+
+.panel-body{padding:16px}
+
+/* KPI CARDS */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:3px;
+  padding:16px;
+  position:relative;
+  overflow:hidden;
+}
+
+.kpi::after{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--accent);
+}
+
+.kpi.warn::after{background:var(--warn)}
+.kpi.danger::after{background:var(--danger)}
+.kpi.green::after{background:var(--accent3)}
+.kpi.orange::after{background:var(--accent2)}
+
+.kpi-label{
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+
+.kpi-value{
+  font-family:'Syne',sans-serif;
+  font-size:28px;font-weight:800;
+  line-height:1;margin-bottom:4px;
+}
+
+.kpi-sub{font-size:10px;color:var(--muted)}
+
+.delta-up{color:var(--accent3)}
+.delta-dn{color:var(--danger)}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{
+  font-family:'Syne',sans-serif;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);
+  padding:8px 12px;text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.data-table td{
+  padding:10px 12px;
+  border-bottom:1px solid rgba(30,42,56,0.5);
+}
+.data-table tr:hover td{background:var(--surface2)}
+
+/* TAGS */
+.tag{
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:2px;
+  font-size:9px;letter-spacing:1px;text-transform:uppercase;
+  font-weight:500;
+}
+.tag-blue{background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.2)}
+.tag-green{background:rgba(57,224,138,0.1);color:var(--accent3);border:1px solid rgba(57,224,138,0.2)}
+.tag-orange{background:rgba(255,107,53,0.1);color:var(--accent2);border:1px solid rgba(255,107,53,0.2)}
+.tag-red{background:rgba(255,64,96,0.1);color:var(--danger);border:1px solid rgba(255,64,96,0.2)}
+.tag-warn{background:rgba(245,200,66,0.1);color:var(--warn);border:1px solid rgba(245,200,66,0.2)}
+
+/* BUTTONS */
+.btn{
+  padding:9px 18px;
+  border:none;border-radius:2px;cursor:pointer;
+  font-family:'Syne',sans-serif;
+  font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  transition:all 0.2s;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary{
+  background:var(--accent);color:var(--bg);
+}
+.btn-primary:hover{box-shadow:0 0 16px rgba(0,212,255,0.4)}
+.btn-primary:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed}
+.btn-ghost{
+  background:transparent;color:var(--accent);
+  border:1px solid var(--border2);
+}
+.btn-ghost:hover{border-color:var(--accent)}
+.btn-orange{background:var(--accent2);color:white}
+.btn-orange:hover{box-shadow:0 0 16px rgba(255,107,53,0.4)}
+
+/* SPARKLINE */
+.spark{
+  display:inline-flex;align-items:flex-end;gap:2px;height:20px;
+}
+.spark-bar{
+  width:4px;border-radius:1px;background:var(--accent);opacity:0.5;
+  transition:all 0.3s;
+}
+.spark-bar:last-child{opacity:1}
+
+/* PRICE SLIDER */
+.price-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);
+  gap:12px;
+}
+.price-row:last-child{border-bottom:none}
+
+.price-name{font-size:12px;flex:1}
+.price-current{
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:700;
+  color:var(--accent);min-width:70px;text-align:right;
+}
+.price-rec{
+  font-size:11px;color:var(--accent3);min-width:80px;text-align:right;
+}
+.price-delta{
+  font-size:10px;min-width:50px;text-align:right;
+}
+
+/* AI OUTPUT BOX */
+.ai-output{
+  background:var(--bg);
+  border:1px solid var(--border2);
+  border-radius:2px;
+  padding:16px;
+  font-size:12px;
+  line-height:1.8;
+  color:var(--text);
+  min-height:80px;
+  white-space:pre-wrap;
+}
+
+.ai-output.streaming{
+  border-color:var(--accent);
+  box-shadow:0 0 12px rgba(0,212,255,0.08);
+}
+
+/* VENDOR CARD */
+.vendor-card{
+  border:1px solid var(--border);
+  border-radius:3px;
+  background:var(--surface);
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.vendor-head{
+  padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface2);
+  cursor:pointer;
+}
+.vendor-name{
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:700;
+}
+.vendor-score{
+  display:flex;align-items:center;gap:12px;font-size:11px;
+}
+.score-bar{
+  height:6px;width:80px;background:var(--border);border-radius:3px;
+  overflow:hidden;
+}
+.score-fill{height:100%;border-radius:3px;background:var(--accent3);transition:width 1s}
+.vendor-body{padding:16px;border-top:1px solid var(--border)}
+
+/* DEMAND SIGNAL */
+.signal-row{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 0;
+  border-bottom:1px solid rgba(30,42,56,0.5);
+}
+.signal-icon{
+  width:32px;height:32px;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.signal-text{flex:1;font-size:11px;line-height:1.5}
+.signal-strength{
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:700;
+  min-width:40px;text-align:right;
+}
+
+/* CHAT */
+.chat-messages{
+  height:260px;overflow-y:auto;padding:12px;
+  display:flex;flex-direction:column;gap:10px;
+  background:var(--bg);border:1px solid var(--border);border-radius:2px;
+  margin-bottom:10px;
+}
+.msg{
+  max-width:85%;
+  padding:10px 14px;
+  border-radius:2px;
+  font-size:12px;line-height:1.6;
+}
+.msg-user{
+  align-self:flex-end;
+  background:rgba(0,212,255,0.1);
+  border:1px solid rgba(0,212,255,0.2);
+  color:var(--accent);
+}
+.msg-ai{
+  align-self:flex-start;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+}
+.msg-label{
+  font-size:9px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:4px;
+}
+.chat-input-row{display:flex;gap:8px}
+.chat-input{
+  flex:1;background:var(--surface2);
+  border:1px solid var(--border2);border-radius:2px;
+  padding:10px 14px;color:var(--text);
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+}
+.chat-input:focus{outline:none;border-color:var(--accent)}
+
+/* PROGRESS RING */
+.ring-wrap{position:relative;width:64px;height:64px;flex-shrink:0}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-text{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+}
+
+/* SECTION HEADER */
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.section-title{
+  font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:1px;
+}
+
+/* SPINNER */
+.spin{
+  display:inline-block;width:12px;height:12px;
+  border:2px solid rgba(0,0,0,0.3);
+  border-top-color:currentColor;
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TIMESTAMP */
+.ts{font-size:9px;color:var(--muted);letter-spacing:1px}
+
+/* Alert strip */
+.alert-strip{
+  background:rgba(245,200,66,0.08);
+  border:1px solid rgba(245,200,66,0.2);
+  border-radius:2px;
+  padding:10px 14px;
+  margin-bottom:12px;
+  display:flex;align-items:center;gap:10px;
+  font-size:11px;color:var(--warn);
+}
+
+/* ASSORTMENT GAP */
+.gap-card{
+  border:1px solid var(--border);border-radius:3px;
+  background:var(--surface);padding:14px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.gap-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700}
+.gap-opportunity{font-size:11px;color:var(--accent3)}
+.gap-meta{font-size:10px;color:var(--muted)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.mb-16{margin-bottom:16px}
+.mb-12{margin-bottom:12px}
+.gap-12{gap:12px}
+.flex{display:flex}
+.items-center{align-items:center}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">APEX<span> //</span></div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('overview')">
+      <span class="nav-dot" style="color:var(--accent3)"></span>Overview
+    </div>
+    <div class="nav-tab" onclick="switchTab('pricing')">
+      ⚡ Dynamic Pricing
+    </div>
+    <div class="nav-tab" onclick="switchTab('vendors')">
+      🤝 Vendor Intel
+    </div>
+    <div class="nav-tab" onclick="switchTab('demand')">
+      📡 Demand Signals
+    </div>
+    <div class="nav-tab" onclick="switchTab('assortment')">
+      🎯 Assortment AI
+    </div>
+    <div class="nav-tab" onclick="switchTab('copilot')">
+      <span class="nav-dot" style="color:var(--accent)"></span>AI Copilot
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill">
+      <span class="nav-dot"></span> LIVE
+    </div>
+    <div>Category: <strong style="color:var(--text)">Electronics GCC</strong></div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ OVERVIEW -->
+<div class="page active" id="page-overview">
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Category Revenue MTD</div>
+      <div class="kpi-value">SAR 4.2M</div>
+      <div class="kpi-sub delta-up">↑ 18% vs last month</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Blended Margin</div>
+      <div class="kpi-value" style="color:var(--accent3)">41.3%</div>
+      <div class="kpi-sub delta-up">↑ 3.2pp — AI pricing active</div>
+    </div>
+    <div class="kpi warn">
+      <div class="kpi-label">SKUs Needing Action</div>
+      <div class="kpi-value" style="color:var(--warn)">23</div>
+      <div class="kpi-sub">8 price · 9 stock · 6 rangeout</div>
+    </div>
+    <div class="kpi orange">
+      <div class="kpi-label">Vendor Negotiations</div>
+      <div class="kpi-value" style="color:var(--accent2)">3</div>
+      <div class="kpi-sub">Active · 2 drafts ready</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Demand Signals</div>
+      <div class="kpi-value">14</div>
+      <div class="kpi-sub">7 high-confidence · acting on 3</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-16">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI Actions Queue</span>
+        <span class="tag tag-blue">Auto-approved: 5</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Action</th><th>Module</th><th>Impact</th><th>Confidence</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Price ↑ SAR 15 on SKU-006 Earbuds Pro</td>
+              <td><span class="tag tag-blue">Pricing</span></td>
+              <td class="delta-up">+SAR 4,200/mo</td>
+              <td>94%</td>
+              <td><span class="tag tag-green">Applied</span></td>
+            </tr>
+            <tr>
+              <td>Reorder 500u Portable Blender</td>
+              <td><span class="tag tag-warn">Inventory</span></td>
+              <td>Prevent stockout</td>
+              <td>98%</td>
+              <td><span class="tag tag-green">Applied</span></td>
+            </tr>
+            <tr>
+              <td>Negotiate 8% rebate — Samsung</td>
+              <td><span class="tag tag-orange">Vendor</span></td>
+              <td>+SAR 28K</td>
+              <td>81%</td>
+              <td><span class="tag tag-warn">Review</span></td>
+            </tr>
+            <tr>
+              <td>Add Gaming Chair SKU to range</td>
+              <td><span class="tag tag-blue">Assortment</span></td>
+              <td>+SAR 12K/mo gap</td>
+              <td>76%</td>
+              <td><span class="tag tag-warn">Review</span></td>
+            </tr>
+            <tr>
+              <td>Phase out Wired Headphones OFC</td>
+              <td><span class="tag tag-red">SKU Cull</span></td>
+              <td>Free 95d stock</td>
+              <td>91%</td>
+              <td><span class="tag tag-warn">Review</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Category Health Score</span>
+        <span class="ts">Updated 4 min ago</span>
+      </div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px">PRICING EFFICIENCY</div>
+            <div style="height:6px;background:var(--border);border-radius:3px;margin-bottom:4px">
+              <div style="width:78%;height:100%;background:var(--accent);border-radius:3px"></div>
+            </div>
+            <div style="font-size:10px;color:var(--accent)">78 / 100</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px">RANGE COMPLETENESS</div>
+            <div style="height:6px;background:var(--border);border-radius:3px;margin-bottom:4px">
+              <div style="width:63%;height:100%;background:var(--warn);border-radius:3px"></div>
+            </div>
+            <div style="font-size:10px;color:var(--warn)">63 / 100</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px">VENDOR STRENGTH</div>
+            <div style="height:6px;background:var(--border);border-radius:3px;margin-bottom:4px">
+              <div style="width:84%;height:100%;background:var(--accent3);border-radius:3px"></div>
+            </div>
+            <div style="font-size:10px;color:var(--accent3)">84 / 100</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px">INVENTORY HEALTH</div>
+            <div style="height:6px;background:var(--border);border-radius:3px;margin-bottom:4px">
+              <div style="width:71%;height:100%;background:var(--accent2);border-radius:3px"></div>
+            </div>
+            <div style="font-size:10px;color:var(--accent2)">71 / 100</div>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:1px">OVERALL APEX SCORE</div>
+          <div style="font-family:'Syne',sans-serif;font-size:42px;font-weight:800;color:var(--accent);line-height:1">74<span style="font-size:20px;color:var(--muted)">/100</span></div>
+          <div style="font-size:11px;color:var(--accent3);margin-top:4px">↑ +8 points since AI activation</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="border:1px solid rgba(0,212,255,0.15);border-radius:3px;padding:20px;background:rgba(0,212,255,0.03)">
+    <div style="font-family:'Instrument Serif',serif;font-size:22px;font-style:italic;color:var(--accent);margin-bottom:10px">"What would you like to optimize today?"</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">The APEX AI Copilot is watching your category 24/7. Click any module above to activate AI-driven actions, or use the Copilot tab to ask anything.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="switchTab('pricing')">⚡ Review Prices</button>
+      <button class="btn btn-ghost" onclick="switchTab('vendors')">🤝 Draft Vendor Email</button>
+      <button class="btn btn-ghost" onclick="switchTab('demand')">📡 Check Demand</button>
+      <button class="btn btn-ghost" onclick="switchTab('assortment')">🎯 Fill Assortment Gaps</button>
+      <button class="btn btn-ghost" onclick="switchTab('copilot')">💬 Ask Copilot</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PRICING -->
+<div class="page" id="page-pricing">
+
+  <div class="section-head">
+    <div>
+      <div class="section-title">⚡ Dynamic Pricing Engine</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">AI monitors competitor pricing, demand elasticity & margin targets in real-time</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <select id="pricingCategory" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-radius:2px">
+        <option>Audio</option>
+        <option>Computing</option>
+        <option>Mobile</option>
+        <option>Appliances</option>
+      </select>
+      <button class="btn btn-primary" id="pricingBtn" onclick="runPricingAI()">
+        <span id="pricingBtnLabel">⚡ Optimize Prices</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-16">
+    <div class="kpi green">
+      <div class="kpi-label">Revenue Uplift (AI)</div>
+      <div class="kpi-value" style="color:var(--accent3);font-size:22px">+SAR 18K</div>
+      <div class="kpi-sub">This month from repricing</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">SKUs Monitored</div>
+      <div class="kpi-value" style="font-size:22px">147</div>
+      <div class="kpi-sub">Across 4 categories</div>
+    </div>
+    <div class="kpi warn">
+      <div class="kpi-label">Pending Approvals</div>
+      <div class="kpi-value" style="color:var(--warn);font-size:22px">8</div>
+      <div class="kpi-sub">Above SAR 50 change threshold</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Competitor Updates</div>
+      <div class="kpi-value" style="font-size:22px">34</div>
+      <div class="kpi-sub">Detected last 24h</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI Price Recommendations</span>
+        <span class="tag tag-blue">Audio Category</span>
+      </div>
+      <div class="panel-body" style="padding:12px 16px">
+        <div class="price-row">
+          <div class="price-name">
+            <div style="font-weight:500">Wireless Earbuds Pro</div>
+            <div style="font-size:10px;color:var(--muted)">Competitor: SAR 379 · Margin: 58% · High demand</div>
+          </div>
+          <div>
+            <div class="price-current">SAR 349</div>
+            <div class="price-rec">→ SAR 364</div>
+            <div class="price-delta delta-up">+4.3%</div>
+          </div>
+        </div>
+        <div class="price-row">
+          <div class="price-name">
+            <div style="font-weight:500">Bluetooth Speaker 360</div>
+            <div style="font-size:10px;color:var(--muted)">Competitor: SAR 219 · Margin: 45% · Stable</div>
+          </div>
+          <div>
+            <div class="price-current">SAR 229</div>
+            <div class="price-rec">→ SAR 214</div>
+            <div class="price-delta delta-dn">-6.6%</div>
+          </div>
+        </div>
+        <div class="price-row">
+          <div class="price-name">
+            <div style="font-weight:500">Soundbar 2.1 Home</div>
+            <div style="font-size:10px;color:var(--muted)">Competitor: SAR 599 · Margin: 29% · Low velocity</div>
+          </div>
+          <div>
+            <div class="price-current">SAR 579</div>
+            <div class="price-rec">→ SAR 549</div>
+            <div class="price-delta delta-dn">-5.2%</div>
+          </div>
+        </div>
+        <div class="price-row">
+          <div class="price-name">
+            <div style="font-weight:500">Wired Headphones OFC</div>
+            <div style="font-size:10px;color:var(--muted)">Competitor: SAR 89 · Margin: 14% · Declining</div>
+          </div>
+          <div>
+            <div class="price-current">SAR 99</div>
+            <div class="price-rec" style="color:var(--danger)">→ CLEARANCE</div>
+            <div class="price-delta delta-dn">Exit</div>
+          </div>
+        </div>
+        <div class="price-row">
+          <div class="price-name">
+            <div style="font-weight:500">Studio Monitor Pair</div>
+            <div style="font-size:10px;color:var(--muted)">Competitor: SAR 1,850 · Margin: 22% · Niche</div>
+          </div>
+          <div>
+            <div class="price-current">SAR 1,799</div>
+            <div class="price-rec">→ SAR 1,749</div>
+            <div class="price-delta delta-dn">-2.8%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI Pricing Rationale</span>
+      </div>
+      <div class="panel-body">
+        <div class="ai-output" id="pricingOutput">Click "Optimize Prices" to generate AI reasoning for each recommendation above, including elasticity analysis, competitor positioning, and margin impact projections.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ VENDORS -->
+<div class="page" id="page-vendors">
+
+  <div class="section-head">
+    <div>
+      <div class="section-title">🤝 Vendor Intelligence & Negotiation</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">AI evaluates vendor performance and drafts negotiation briefs automatically</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="vendorSelect" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-radius:2px">
+        <option value="samsung">Samsung Electronics</option>
+        <option value="sony">Sony Gulf</option>
+        <option value="lg">LG Electronics ME</option>
+        <option value="anker">Anker Innovations</option>
+      </select>
+      <select id="negotiationType" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-radius:2px">
+        <option value="rebate">Volume Rebate</option>
+        <option value="terms">Payment Terms</option>
+        <option value="listing">New Listing Fee</option>
+        <option value="performance">Performance Improvement</option>
+      </select>
+      <button class="btn btn-orange" id="vendorBtn" onclick="runVendorAI()">
+        <span id="vendorBtnLabel">✍ Draft Negotiation</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-16">
+    <div>
+      <div class="vendor-card">
+        <div class="vendor-head">
+          <div>
+            <div class="vendor-name">Samsung Electronics</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px">18 active SKUs · Primary supplier · GCC direct</div>
+          </div>
+          <div class="vendor-score">
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">DELIVERY</div>
+              <div class="score-bar"><div class="score-fill" style="width:92%"></div></div>
+            </div>
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">QUALITY</div>
+              <div class="score-bar"><div class="score-fill" style="width:95%"></div></div>
+            </div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent3)">94</div>
+          </div>
+        </div>
+        <div class="vendor-body" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:11px">
+          <div><div style="color:var(--muted);margin-bottom:3px">Annual Spend</div><strong>SAR 2.4M</strong></div>
+          <div><div style="color:var(--muted);margin-bottom:3px">Current Rebate</div><strong style="color:var(--warn)">5% (3% below market)</strong></div>
+          <div><div style="color:var(--muted);margin-bottom:3px">OTIF Rate</div><strong style="color:var(--accent3)">94.2%</strong></div>
+          <div><div style="color:var(--muted);margin-bottom:3px">Lead Time</div><strong>21 days avg</strong></div>
+          <div><div style="color:var(--muted);margin-bottom:3px">Defect Rate</div><strong style="color:var(--accent3)">0.3%</strong></div>
+          <div><div style="color:var(--muted);margin-bottom:3px">AI Leverage</div><strong style="color:var(--accent)">HIGH ↑</strong></div>
+        </div>
+      </div>
+
+      <div class="vendor-card">
+        <div class="vendor-head">
+          <div>
+            <div class="vendor-name">Sony Gulf</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px">11 active SKUs · Audio specialist</div>
+          </div>
+          <div class="vendor-score">
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">DELIVERY</div>
+              <div class="score-bar"><div class="score-fill" style="width:78%"></div></div>
+            </div>
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">QUALITY</div>
+              <div class="score-bar"><div class="score-fill" style="width:88%"></div></div>
+            </div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--warn)">79</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vendor-card">
+        <div class="vendor-head">
+          <div>
+            <div class="vendor-name">Anker Innovations</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px">24 active SKUs · Accessories · Fast growing</div>
+          </div>
+          <div class="vendor-score">
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">DELIVERY</div>
+              <div class="score-bar"><div class="score-fill" style="width:88%"></div></div>
+            </div>
+            <div>
+              <div style="font-size:9px;color:var(--muted);margin-bottom:4px">QUALITY</div>
+              <div class="score-bar"><div class="score-fill" style="width:91%"></div></div>
+            </div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent3)">88</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI-Drafted Negotiation Brief</span>
+        <span class="ts" id="vendorTimestamp">—</span>
+      </div>
+      <div class="panel-body">
+        <div class="ai-output" id="vendorOutput" style="min-height:340px">Select a vendor and negotiation type, then click "Draft Negotiation" to generate a professional, data-backed negotiation brief ready to send or adapt.</div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="copyText('vendorOutput')">Copy Brief</button>
+          <button class="btn btn-ghost" onclick="switchTab('copilot')">Refine with Copilot</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ DEMAND -->
+<div class="page" id="page-demand">
+
+  <div class="section-head">
+    <div>
+      <div class="section-title">📡 Demand Signal Intelligence</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">AI aggregates search trends, social signals, competitor launches & seasonal patterns</div>
+    </div>
+    <button class="btn btn-primary" id="demandBtn" onclick="runDemandAI()">
+      <span id="demandBtnLabel">📡 Analyze Signals</span>
+    </button>
+  </div>
+
+  <div class="alert-strip">
+    ⚠ <strong>Ramadan Signal Detected:</strong> AI projects +40% uplift in home appliances, +22% in audio. 8 SKUs at stockout risk. Reorder recommendations queued.
+  </div>
+
+  <div class="grid-2 mb-16">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Live Demand Signals</span>
+        <span class="tag tag-blue">14 Active</span>
+      </div>
+      <div class="panel-body" style="padding:12px 16px">
+        <div class="signal-row">
+          <div class="signal-icon" style="background:rgba(57,224,138,0.1)">🔥</div>
+          <div class="signal-text">
+            <strong>Air Fryer category</strong> — Google Trends +340% WoW in Riyadh<br>
+            <span style="color:var(--muted)">Ramadan cooking content surge on TikTok</span>
+          </div>
+          <div class="signal-strength" style="color:var(--accent3)">HIGH</div>
+        </div>
+        <div class="signal-row">
+          <div class="signal-icon" style="background:rgba(0,212,255,0.1)">📱</div>
+          <div class="signal-text">
+            <strong>Samsung S25 Ultra</strong> — competitor out-of-stock<br>
+            <span style="color:var(--muted)">Extra Electronics, Jarir showing 0 units — 48h window</span>
+          </div>
+          <div class="signal-strength" style="color:var(--accent)">MED</div>
+        </div>
+        <div class="signal-row">
+          <div class="signal-icon" style="background:rgba(255,200,66,0.1)">🎮</div>
+          <div class="signal-text">
+            <strong>Gaming peripherals</strong> — LEAP Conference + gaming season<br>
+            <span style="color:var(--muted)">Twitter/X mentions up 180% · influencer seeding active</span>
+          </div>
+          <div class="signal-strength" style="color:var(--warn)">MED</div>
+        </div>
+        <div class="signal-row">
+          <div class="signal-icon" style="background:rgba(255,107,53,0.1)">🎧</div>
+          <div class="signal-text">
+            <strong>True Wireless Earbuds</strong> — Snap ad CPM rising, indicates high demand<br>
+            <span style="color:var(--muted)">Competitor increased ad spend 3x in past 7 days</span>
+          </div>
+          <div class="signal-strength" style="color:var(--accent2)">MED</div>
+        </div>
+        <div class="signal-row">
+          <div class="signal-icon" style="background:rgba(255,64,96,0.1)">📉</div>
+          <div class="signal-text">
+            <strong>Wired audio declining</strong> — Streaming + wireless cannibalization<br>
+            <span style="color:var(--muted)">3-month declining search volume, no influencer activity</span>
+          </div>
+          <div class="signal-strength" style="color:var(--danger)">LOW</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI Demand Forecast & Actions</span>
+      </div>
+      <div class="panel-body">
+        <div class="ai-output" id="demandOutput" style="min-height:280px">Click "Analyze Signals" to generate AI demand forecast with category-level projections, at-risk inventory alerts, and recommended buy quantities for the next 30 days.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ ASSORTMENT -->
+<div class="page" id="page-assortment">
+
+  <div class="section-head">
+    <div>
+      <div class="section-title">🎯 Assortment Gap AI</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">AI compares your range vs market demand, customer search data & competitor catalogs</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <select id="assortmentCat" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-radius:2px">
+        <option>All Categories</option>
+        <option>Computing</option>
+        <option>Mobile</option>
+        <option>Audio</option>
+        <option>Appliances</option>
+      </select>
+      <button class="btn btn-primary" id="assortBtn" onclick="runAssortmentAI()">
+        <span id="assortBtnLabel">🎯 Find Gaps</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-16">
+    <div class="kpi danger">
+      <div class="kpi-label">Assortment Gaps</div>
+      <div class="kpi-value" style="color:var(--danger);font-size:22px">17</div>
+      <div class="kpi-sub">Missing high-demand SKUs</div>
+    </div>
+    <div class="kpi warn">
+      <div class="kpi-label">Est. Monthly Gap</div>
+      <div class="kpi-value" style="color:var(--warn);font-size:22px">SAR 89K</div>
+      <div class="kpi-sub">Revenue left on table</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Competitor Exclusives</div>
+      <div class="kpi-value" style="font-size:22px">9</div>
+      <div class="kpi-sub">That you should stock</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Your Exclusives</div>
+      <div class="kpi-value" style="color:var(--accent3);font-size:22px">6</div>
+      <div class="kpi-sub">Differentiation advantage</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-16">
+    <div>
+      <div style="font-size:10px;color:var(--muted);letter-spacing:2px;margin-bottom:12px">IDENTIFIED GAPS — HIGH PRIORITY</div>
+      <div class="gap-card mb-12">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="gap-title">Gaming Mechanical Keyboard (Full-size RGB)</div>
+          <span class="tag tag-red">Gap</span>
+        </div>
+        <div class="gap-opportunity">Est. SAR 22K/month opportunity</div>
+        <div class="gap-meta">Competitors: Jarir, Extra both stocking 3+ SKUs · High search volume · LEAP audience</div>
+      </div>
+      <div class="gap-card mb-12">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="gap-title">Tablet Stand / Ergonomic Accessory Bundle</div>
+          <span class="tag tag-red">Gap</span>
+        </div>
+        <div class="gap-opportunity">Est. SAR 14K/month opportunity</div>
+        <div class="gap-meta">Frequently co-purchased with tablets · WFH trend · No local supplier needed, importable</div>
+      </div>
+      <div class="gap-card mb-12">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="gap-title">Portable Projector (Mini, under SAR 1,500)</div>
+          <span class="tag tag-warn">Emerging</span>
+        </div>
+        <div class="gap-opportunity">Est. SAR 18K/month opportunity (growing)</div>
+        <div class="gap-meta">Ramadan entertaining signal · Gen Z gifting trend · Anker & XGIMI available</div>
+      </div>
+      <div class="gap-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="gap-title">TWS Earbuds Budget Tier (SAR 99–149)</div>
+          <span class="tag tag-red">Gap</span>
+        </div>
+        <div class="gap-opportunity">Est. SAR 31K/month opportunity</div>
+        <div class="gap-meta">Price-sensitive segment unserved · Noon & Amazon capturing demand · Anker, QCY options</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">AI Assortment Strategy</span>
+      </div>
+      <div class="panel-body">
+        <div class="ai-output" id="assortOutput" style="min-height:340px">Click "Find Gaps" to generate a full assortment strategy: which gaps to fill first, suggested suppliers, pricing architecture recommendations, and expected revenue impact for your category.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ COPILOT -->
+<div class="page" id="page-copilot">
+
+  <div class="section-head">
+    <div>
+      <div class="section-title">💬 APEX AI Copilot</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">Ask anything about your category — pricing, vendors, demand, strategy, negotiations</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-ghost" style="font-size:9px;padding:6px 12px" onclick="askPreset('What are the top 3 pricing opportunities this week?')">Top pricing opps</button>
+      <button class="btn btn-ghost" style="font-size:9px;padding:6px 12px" onclick="askPreset('Which vendors should I renegotiate with and why?')">Vendor priorities</button>
+      <button class="btn btn-ghost" style="font-size:9px;padding:6px 12px" onclick="askPreset('What demand signals should I act on before Ramadan?')">Ramadan prep</button>
+      <button class="btn btn-ghost" style="font-size:9px;padding:6px 12px" onclick="askPreset('Give me an executive summary of category health.')">Exec summary</button>
+    </div>
+  </div>
+
+  <div style="max-width:800px;margin:0 auto">
+
+    <div style="border:1px solid rgba(0,212,255,0.15);border-radius:3px;padding:16px 20px;background:rgba(0,212,255,0.03);margin-bottom:16px">
+      <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:16px;color:var(--muted);line-height:1.6">
+        "I have full context on your Electronics GCC category — 147 SKUs, 4 vendors, live demand signals, and margin data. Ask me anything."
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px;letter-spacing:1px">— APEX COPILOT · Category Intelligence</div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg msg-ai">
+        <div class="msg-label">APEX AI</div>
+        Good day. Your category is showing <strong style="color:var(--warn)">8 pricing actions</strong> pending review and a <strong style="color:var(--accent3)">Ramadan demand surge</strong> in air fryers is building fast. What would you like to tackle first?
+      </div>
+    </div>
+
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Ask about pricing, vendors, demand, SKU decisions..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-primary" id="chatBtn" onclick="sendChat()">
+        <span id="chatBtnLabel">Send</span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    const tabs = ['overview','pricing','vendors','demand','assortment','copilot'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.toggle('active', p.id === 'page-' + name);
+  });
+}
+
+// ── CLAUDE API ────────────────────────────────────────────────────────────────
+async function callClaude(prompt, systemPrompt) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: systemPrompt || "You are APEX, an AI Category Management intelligence system for a large GCC electronics retailer (similar to eXtra Electronics or SACO). You have deep knowledge of Saudi/GCC retail dynamics, Ramadan seasonality, key brands, and category economics. Be specific, data-grounded, and commercially sharp. Write in crisp professional prose — no bullet spam. Use SAR currency. Mention real brands (Samsung, Sony, Anker, etc.) where relevant.",
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await res.json();
+  return data.content?.map(b => b.text || '').join('') || 'Error generating response.';
+}
+
+function setLoading(btnId, labelId, loading, defaultText) {
+  const btn = document.getElementById(btnId);
+  const label = document.getElementById(labelId);
+  btn.disabled = loading;
+  label.innerHTML = loading
+    ? '<span class="spin"></span> Thinking…'
+    : defaultText;
+}
+
+// ── PRICING AI ────────────────────────────────────────────────────────────────
+async function runPricingAI() {
+  setLoading('pricingBtn','pricingBtnLabel',true,'⚡ Optimize Prices');
+  const cat = document.getElementById('pricingCategory').value;
+  const out = document.getElementById('pricingOutput');
+  out.classList.add('streaming');
+  try {
+    const text = await callClaude(`You are analyzing the ${cat} category for a Saudi GCC electronics retailer.
+
+Current ${cat} SKU pricing situation:
+- Wireless Earbuds Pro: current SAR 349, competitor SAR 379, margin 58%, growing fast. Recommended: SAR 364 (+4.3%)
+- Bluetooth Speaker 360: current SAR 229, competitor SAR 219, margin 45%, stable. Recommended: SAR 214 (-6.6%)
+- Soundbar 2.1 Home: current SAR 579, competitor SAR 599, margin 29%, low velocity. Recommended: SAR 549 (-5.2%)
+- Wired Headphones OFC: current SAR 99, competitor SAR 89, margin 14%, declining. Recommended: clearance exit.
+- Studio Monitor Pair: current SAR 1,799, competitor SAR 1,850, margin 22%, niche. Recommended: SAR 1,749 (-2.8%)
+
+Provide a 3-4 paragraph strategic pricing rationale covering: (1) the overall pricing posture for this category, (2) which SKUs deserve premium capture and why, (3) where we should invest in price competitiveness to drive volume, and (4) the clearance logic for the exit SKU. Be specific and commercially sharp. Reference GCC consumer behavior where relevant.`);
+    out.textContent = text;
+  } catch(e) { out.textContent = 'Error: ' + e.message; }
+  out.classList.remove('streaming');
+  setLoading('pricingBtn','pricingBtnLabel',false,'⚡ Optimize Prices');
+}
+
+// ── VENDOR AI ────────────────────────────────────────────────────────────────
+const VENDOR_DATA = {
+  samsung: { name: 'Samsung Electronics', spend: 'SAR 2.4M', skus: 18, rebate: '5%', otif: '94.2%', score: 94, leverage: 'HIGH' },
+  sony: { name: 'Sony Gulf', spend: 'SAR 890K', skus: 11, rebate: '4%', otif: '78.1%', score: 79, leverage: 'MEDIUM' },
+  lg: { name: 'LG Electronics ME', spend: 'SAR 640K', skus: 9, rebate: '6%', otif: '88.0%', score: 83, leverage: 'MEDIUM' },
+  anker: { name: 'Anker Innovations', spend: 'SAR 380K', skus: 24, rebate: '2%', otif: '91.5%', score: 88, leverage: 'HIGH (fast-growing)' },
+};
+
+const NEG_TYPES = {
+  rebate: 'volume rebate improvement (current is below market; we want +3% additional rebate)',
+  terms: 'payment term extension from 30 to 60 days net to improve our cash flow',
+  listing: 'waiver or reduction of new product listing fees for Q2 launches',
+  performance: 'delivery and fill-rate improvement plan with SLA penalties',
+};
+
+async function runVendorAI() {
+  setLoading('vendorBtn','vendorBtnLabel',true,'✍ Draft Negotiation');
+  const vKey = document.getElementById('vendorSelect').value;
+  const nKey = document.getElementById('negotiationType').value;
+  const v = VENDOR_DATA[vKey];
+  const negType = NEG_TYPES[nKey];
+  const out = document.getElementById('vendorOutput');
+  out.classList.add('streaming');
+  document.getElementById('vendorTimestamp').textContent = new Date().toLocaleTimeString();
+  try {
+    const text = await callClaude(`Draft a professional vendor negotiation brief/email for the following situation:
+
+Vendor: ${v.name}
+Annual Spend with them: ${v.spend} across ${v.skus} active SKUs
+Current Rebate: ${v.rebate}
+OTIF Delivery Rate: ${v.otif}
+Vendor Performance Score: ${v.score}/100
+Our Negotiation Leverage: ${v.leverage}
+
+Negotiation Objective: We want to negotiate ${negType}.
+
+Write a professional, confident negotiation brief that:
+1. Opens with appreciation for the partnership and specific performance highlights
+2. Presents our data-backed case using our spend and growth trajectory as leverage
+3. Makes a clear, specific ask with the target outcome
+4. Offers something in return (guaranteed volume, featured placement, early payment where relevant)
+5. Closes with a proposed next step / meeting request
+
+Tone: Professional, collaborative, commercially assertive. Write as Category Director of a leading Saudi retailer. Address it to the Account Manager/Regional Director. Use SAR. Keep it to ~300 words, suitable for email.`);
+    out.textContent = text;
+  } catch(e) { out.textContent = 'Error: ' + e.message; }
+  out.classList.remove('streaming');
+  setLoading('vendorBtn','vendorBtnLabel',false,'✍ Draft Negotiation');
+}
+
+// ── DEMAND AI ────────────────────────────────────────────────────────────────
+async function runDemandAI() {
+  setLoading('demandBtn','demandBtnLabel',true,'📡 Analyze Signals');
+  const out = document.getElementById('demandOutput');
+  out.classList.add('streaming');
+  try {
+    const text = await callClaude(`You are analyzing demand signals for an Electronics category in Saudi Arabia (GCC).
+
+Current demand intelligence:
+1. Air Fryer & small appliances: Google Trends +340% WoW, driven by Ramadan cooking content surge on TikTok/Snap
+2. Samsung S25 Ultra: Key competitors (Extra Electronics, Jarir) showing 0 stock — 48-hour window to capture demand
+3. Gaming peripherals: LEAP Conference effect + gaming season; Twitter/X mentions up 180%, influencer seeding active
+4. True Wireless Earbuds: Competitor Snap ad CPM rising 3x, indicating high intent demand
+5. Wired audio products: 3-month declining trend, no influencer activity, streaming cannibalization
+
+Provide a strategic demand response plan covering:
+(1) The top 2 signals that require IMMEDIATE action in the next 72 hours and what specifically to do (price, stock, promotional)
+(2) The Ramadan 30-day preparation playbook for the appliances opportunity
+(3) One signal to IGNORE or deprioritize, with reasoning
+(4) Recommended reorder quantities for air fryers and wireless earbuds based on trend data
+
+Be specific. Use SAR. Reference Saudi consumer behavior, Vision 2030 youth demographics, and platform-specific insights where relevant.`);
+    out.textContent = text;
+  } catch(e) { out.textContent = 'Error: ' + e.message; }
+  out.classList.remove('streaming');
+  setLoading('demandBtn','demandBtnLabel',false,'📡 Analyze Signals');
+}
+
+// ── ASSORTMENT AI ────────────────────────────────────────────────────────────
+async function runAssortmentAI() {
+  setLoading('assortBtn','assortBtnLabel',true,'🎯 Find Gaps');
+  const cat = document.getElementById('assortmentCat').value;
+  const out = document.getElementById('assortOutput');
+  out.classList.add('streaming');
+  try {
+    const text = await callClaude(`You are doing an assortment gap analysis for a GCC electronics retailer (${cat === 'All Categories' ? 'all Electronics categories' : cat + ' category'}).
+
+Identified assortment gaps (high priority):
+1. Gaming Mechanical Keyboard Full-size RGB — est. SAR 22K/month opportunity. Jarir and Extra both stock 3+ SKUs. LEAP audience, high search.
+2. Tablet Stand / Ergonomic Accessory Bundle — est. SAR 14K/month. WFH trend, frequently co-purchased with tablets.
+3. Portable Mini Projector (under SAR 1,500) — est. SAR 18K/month (growing). Ramadan entertaining, Gen Z gifting.
+4. Budget TWS Earbuds (SAR 99-149 price tier) — est. SAR 31K/month. Price-sensitive segment unserved; Noon/Amazon capturing it.
+
+Your category currently has 17 total gaps with SAR 89K/month total estimated revenue exposure.
+
+Provide:
+(1) A prioritized 90-day assortment action plan: which 3 gaps to fill first and why (use ROI, speed-to-shelf, and strategic fit logic)
+(2) Specific brand/supplier recommendations for each priority gap (name real brands available in GCC)
+(3) The pricing architecture recommendation for the budget TWS tier to avoid cannibalizing your existing premium SKUs
+(4) One gap that is a strategic "blue ocean" — something competitors haven't fully tapped yet
+
+Be commercially specific. Reference GCC retail context, Saudi consumer segments (youth, value, premium), and real available brands.`);
+    out.textContent = text;
+  } catch(e) { out.textContent = 'Error: ' + e.message; }
+  out.classList.remove('streaming');
+  setLoading('assortBtn','assortBtnLabel',false,'🎯 Find Gaps');
+}
+
+// ── CHAT COPILOT ──────────────────────────────────────────────────────────────
+const SYSTEM_CONTEXT = `You are APEX, an AI Category Management copilot for a large GCC electronics retailer. You have full context on the category:
+- 147 active SKUs across Audio, Computing, Mobile, Appliances
+- Key vendors: Samsung (SAR 2.4M spend, 94 score), Sony Gulf (SAR 890K, 79 score), LG ME (SAR 640K, 83 score), Anker (SAR 380K, 88 score)
+- Current category health score: 74/100. Margin: 41.3% blended.
+- Ramadan approaching — air fryer demand surging +340%
+- 17 assortment gaps totaling SAR 89K/month
+- 8 pricing actions pending
+- Key competitors: Jarir, Extra Electronics, Noon, Amazon.sa
+Respond as a sharp, senior category intelligence advisor. Be specific, use SAR, reference real GCC brands and consumer behavior. Responses should be 2-4 paragraphs max unless a longer format is explicitly needed.`;
+
+const chatHistory = [];
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  addChatMsg(msg, 'user');
+  setLoading('chatBtn','chatBtnLabel',true,'Send');
+  chatHistory.push({ role: 'user', content: msg });
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: SYSTEM_CONTEXT,
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || 'Error.';
+    chatHistory.push({ role: 'assistant', content: text });
+    addChatMsg(text, 'ai');
+  } catch(e) {
+    addChatMsg('Error: ' + e.message, 'ai');
+  }
+  setLoading('chatBtn','chatBtnLabel',false,'Send');
+}
+
+function addChatMsg(text, who) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg msg-${who}`;
+  div.innerHTML = `<div class="msg-label">${who === 'user' ? 'YOU' : 'APEX AI'}</div>${text.replace(/\n/g,'<br>')}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function askPreset(q) {
+  document.getElementById('chatInput').value = q;
+  sendChat();
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard'));
+}
+</script>
+</body>
+</html>
